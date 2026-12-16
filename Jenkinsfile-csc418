@@ -88,6 +88,14 @@ pipeline {
             steps {
                 dir('inventory-service-go') {
                     sh '''
+                        echo "Setting Go cache directories..."
+
+                        mkdir -p "$WORKSPACE/.go-cache"
+                        mkdir -p "$WORKSPACE/.go-mod-cache"
+
+                        export GOCACHE="$WORKSPACE/.go-cache"
+                        export GOMODCACHE="$WORKSPACE/.go-mod-cache"
+
                         echo "Downloading Go dependencies..."
                         go mod download
 
