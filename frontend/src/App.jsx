@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { money, getCategories, filterProducts } from './utils.js';
 
 const PRODUCTS_API = import.meta.env.VITE_PRODUCTS_API || '/products/api/products';
 const CART_API = import.meta.env.VITE_CART_API || '/cart/api/cart';
@@ -9,10 +10,6 @@ const CHECKOUT_API = import.meta.env.VITE_CHECKOUT_API || '/cart/api/checkout';
 const INVENTORY_BASE = import.meta.env.VITE_INVENTORY_BASE || '/inventory';
 
 const fallbackImage = '/images/products/fallback.svg';
-
-function money(value) {
-  return `$${Number(value || 0).toFixed(0)}`;
-}
 
 async function readJson(response) {
   const text = await response.text();
@@ -149,16 +146,11 @@ export default function App() {
   }
 
   const categories = useMemo(() => {
-    return ['All', ...Array.from(new Set(products.map((p) => p.category))).sort()];
+    return getCategories(products);
   }, [products]);
 
   const filteredProducts = useMemo(() => {
-    return products.filter((product) => {
-      const categoryOk = selectedCategory === 'All' || product.category === selectedCategory;
-      const query = search.trim().toLowerCase();
-      const searchOk = !query || `${product.title} ${product.brand} ${product.category}`.toLowerCase().includes(query);
-      return categoryOk && searchOk;
-    });
+    return filterProducts(products, selectedCategory, search);
   }, [products, selectedCategory, search]);
 
   return (

@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import client from 'prom-client';
+import { createCartItem, normalizeQuantity, summarizeCart } from './cart-logic.js';
 
 const app = express();
 const PORT = Number(process.env.PORT || 8082);
@@ -46,15 +47,9 @@ function cartAsArray() {
 }
 
 function cartSummary() {
-  const items = cartAsArray();
-  const totalQuantity = items.reduce((sum, item) => sum + item.quantity, 0);
-  const totalPrice = items.reduce((sum, item) => sum + item.quantity * item.price, 0);
-  cartItemsGauge.set(items.length);
-  return {
-    items,
-    totalQuantity,
-    totalPrice: Number(totalPrice.toFixed(2))
-  };
+  const summary = summarizeCart(cartAsArray());
+  cartItemsGauge.set(summary.items.length);
+  return summary;
 }
 
 app.use((req, res, next) => {
@@ -90,7 +85,7 @@ app.post('/api/cart/add', (req, res) => {
     });
   }
 
-  const safeQuantity = Number.isInteger(quantity) && quantity > 0 ? quantity : 1;
+  const safeQuantity = normalizeQuantity(quantity);
   const id = String(productId);
   const existing = cart.get(id);
 
@@ -98,13 +93,13 @@ app.post('/api/cart/add', (req, res) => {
     existing.quantity += safeQuantity;
     cart.set(id, existing);
   } else {
-    cart.set(id, {
+    cart.set(id, createCartItem({
       productId,
       title,
       price,
-      image: image || '',
+      image,
       quantity: safeQuantity
-    });
+    }));
   }
 
   res.status(201).json(cartSummary());

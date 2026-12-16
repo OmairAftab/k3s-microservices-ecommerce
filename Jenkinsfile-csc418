@@ -1,6 +1,9 @@
-
 pipeline {
     agent any
+
+    options {
+        skipStagesAfterUnstable()
+    }
 
     stages {
 
@@ -30,7 +33,6 @@ pipeline {
         // STAGE 2: CODE BUILD
         // ==========================================
 
-        // 2(a) and 2(b): Product Service
         stage('Stage 2: Build Product Service') {
             agent {
                 docker {
@@ -43,14 +45,12 @@ pipeline {
                     sh '''
                         echo "Installing Maven dependencies and building Product Service..."
                         mvn -B clean package -DskipTests
-
                         echo "Product Service build completed successfully."
                     '''
                 }
             }
         }
 
-        // 2(a) and 2(b): Cart Service
         stage('Stage 2: Build Cart Service') {
             agent {
                 docker {
@@ -66,18 +66,17 @@ pipeline {
                         export npm_config_cache="$WORKSPACE/.npm-cache"
 
                         echo "Installing Cart Service dependencies..."
-                        npm install --no-audit --no-fund
+                        npm ci --no-audit --no-fund
 
                         echo "Checking JavaScript syntax..."
                         find src -name "*.js" -print0 | xargs -0 -n1 node --check
 
-                        echo "Cart Service build checks completed successfully."
+                        echo "Cart Service build completed successfully."
                     '''
                 }
             }
         }
 
-        // 2(a) and 2(b): Inventory Service
         stage('Stage 2: Build Inventory Service') {
             agent {
                 docker {
@@ -89,17 +88,13 @@ pipeline {
                 dir('inventory-service-go') {
                     sh '''
                         echo "Setting Go cache directories..."
-
                         mkdir -p "$WORKSPACE/.go-cache"
                         mkdir -p "$WORKSPACE/.go-mod-cache"
 
                         export GOCACHE="$WORKSPACE/.go-cache"
                         export GOMODCACHE="$WORKSPACE/.go-mod-cache"
 
-                        echo "Resolving Go dependencies and generating checksums..."
-                        go mod tidy
-
-                        echo "Downloading Go dependencies..."
+                        echo "Resolving Go dependencies..."
                         go mod download
 
                         echo "Building Inventory Service..."
@@ -111,7 +106,6 @@ pipeline {
             }
         }
 
-        // 2(a) and 2(b): Frontend
         stage('Stage 2: Build Frontend') {
             agent {
                 docker {
@@ -127,13 +121,124 @@ pipeline {
                         export npm_config_cache="$WORKSPACE/.npm-cache"
 
                         echo "Installing Frontend dependencies..."
-                        npm install --no-audit --no-fund
+                        npm ci --no-audit --no-fund
 
-                        echo "Building React Frontend..."
+                        echo "Building Frontend..."
                         npm run build
 
                         echo "Frontend build completed successfully."
                     '''
+                }
+            }
+        }
+
+        // ==========================================
+        // STAGE 3: UNIT TESTING
+        // ==========================================
+
+        // 3(a), 3(b), 3(c): Product Service - JUnit
+        stage('Stage 3: Unit Testing - Product Service') {
+            agent {
+                docker {
+                    image 'maven:3.9-eclipse-temurin-17'
+                    reuseNode true
+                }
+            }
+            steps {
+                dir('product-service-java') {
+                    sh 'mvn -B test'
+                }
+            }
+            post {
+                always {
+                    junit testResults: 'product-service-java/target/surefire-reports/TEST-*.xml'
+                }
+            }
+        }
+
+        // 3(a), 3(b), 3(c): Cart Service - Vitest
+        stage('Stage 3: Unit Testing - Cart Service') {
+            agent {
+                docker {
+                    image 'node:22'
+                    reuseNode true
+                }
+            }
+            steps {
+                dir('cart-service-node') {
+                    sh '''
+                        mkdir -p reports
+                        mkdir -p "$WORKSPACE/.npm-cache"
+                        export npm_config_cache="$WORKSPACE/.npm-cache"
+
+                        npm ci --no-audit --no-fund
+                        npm run test:ci
+                    '''
+                }
+            }
+            post {
+                always {
+                    junit testResults: 'cart-service-node/reports/cart-junit.xml'
+                }
+            }
+        }
+
+        // 3(a), 3(b), 3(c): Inventory Service - Go testing
+        stage('Stage 3: Unit Testing - Inventory Service') {
+            agent {
+                docker {
+                    image 'golang:1.23'
+                    reuseNode true
+                }
+            }
+            steps {
+                dir('inventory-service-go') {
+                    sh '''
+                        mkdir -p reports
+                        mkdir -p "$WORKSPACE/.go-cache"
+                        mkdir -p "$WORKSPACE/.go-mod-cache"
+
+                        export GOCACHE="$WORKSPACE/.go-cache"
+                        export GOMODCACHE="$WORKSPACE/.go-mod-cache"
+
+                        echo "Installing Go JUnit report converter..."
+                        go install github.com/jstemmer/go-junit-report/v2@latest
+
+                        echo "Running Go tests and generating JUnit report..."
+                        bash -o pipefail -c 'go test -json ./... | "$(go env GOPATH)/bin/go-junit-report" > reports/inventory-junit.xml'
+                    '''
+                }
+            }
+            post {
+                always {
+                    junit testResults: 'inventory-service-go/reports/inventory-junit.xml'
+                }
+            }
+        }
+
+        // 3(a), 3(b), 3(c): Frontend - Vitest
+        stage('Stage 3: Unit Testing - Frontend') {
+            agent {
+                docker {
+                    image 'node:22'
+                    reuseNode true
+                }
+            }
+            steps {
+                dir('frontend') {
+                    sh '''
+                        mkdir -p reports
+                        mkdir -p "$WORKSPACE/.npm-cache"
+                        export npm_config_cache="$WORKSPACE/.npm-cache"
+
+                        npm ci --no-audit --no-fund
+                        npm run test:ci
+                    '''
+                }
+            }
+            post {
+                always {
+                    junit testResults: 'frontend/reports/frontend-junit.xml'
                 }
             }
         }

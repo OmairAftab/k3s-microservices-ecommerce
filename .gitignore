@@ -7,3 +7,23 @@ cart-service.env
 inventory-service.env
 frontend.env
 secret.yaml
+
+# Node.js generated files
+node_modules/
+.npm-cache/
+
+# Frontend build output
+frontend/dist/
+
+# Go generated caches
+.go-cache/
+.go-mod-cache/
+inventory-service-go/.go-cache/
+inventory-service-go/.go-mod-cache/
+
+# Maven generated files
+target/
+**/target/
+
+# Generated test reports
+reports/
