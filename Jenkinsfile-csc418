@@ -1,0 +1,24 @@
+pipeline {
+    agent any
+
+    stages {
+        stage('Stage 1: Code Fetch') {
+            steps {
+                checkout scm
+
+                echo 'Repository checkout successful'
+
+                sh '''
+                    echo "Repository Information:"
+                    git remote -v
+
+                    echo "Current Branch:"
+                    git branch --show-current
+
+                    echo "Latest Commit:"
+                    git log -1 --oneline
+                '''
+            }
+        }
+    }
+}
