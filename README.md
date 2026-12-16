@@ -309,3 +309,6 @@ The goal of this project is to practice the full DevOps lifecycle:
 - Jenkins CI/CD automation
 - External database integration with AWS RDS
 - Health checks and metrics endpoints
+
+
+Jenkins webhook integration test - 16 December 2026
