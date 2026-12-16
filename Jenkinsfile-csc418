@@ -1,7 +1,10 @@
+
 pipeline {
     agent any
 
     stages {
+
+        // STAGE 1: CODE FETCH
         stage('Stage 1: Code Fetch') {
             steps {
                 checkout scm
@@ -18,6 +21,85 @@ pipeline {
                     echo "Latest Commit:"
                     git log -1 --oneline
                 '''
+            }
+        }
+
+        // STAGE 2: CODE BUILD
+
+        // 2(a) and 2(b): Product Service
+        stage('Stage 2: Build Product Service') {
+            agent {
+                docker {
+                    image 'maven:3.9-eclipse-temurin-17'
+                }
+            }
+            steps {
+                dir('product-service-java') {
+                    sh '''
+                        echo "Installing Maven dependencies and building Product Service..."
+                        mvn -B clean package -DskipTests
+                    '''
+                }
+            }
+        }
+
+        // 2(a) and 2(b): Cart Service
+        stage('Stage 2: Build Cart Service') {
+            agent {
+                docker {
+                    image 'node:22'
+                }
+            }
+            steps {
+                dir('cart-service-node') {
+                    sh '''
+                        echo "Installing Cart Service dependencies..."
+                        npm install --no-audit --no-fund
+
+                        echo "Checking JavaScript syntax..."
+                        find src -name "*.js" -print0 | xargs -0 -n1 node --check
+                    '''
+                }
+            }
+        }
+
+        // 2(a) and 2(b): Inventory Service
+        stage('Stage 2: Build Inventory Service') {
+            agent {
+                docker {
+                    image 'golang:1.23'
+                }
+            }
+            steps {
+                dir('inventory-service-go') {
+                    sh '''
+                        echo "Downloading Go dependencies..."
+                        go mod download
+
+                        echo "Building Inventory Service..."
+                        go build -o /tmp/inventory-service .
+                    '''
+                }
+            }
+        }
+
+        // 2(a) and 2(b): Frontend
+        stage('Stage 2: Build Frontend') {
+            agent {
+                docker {
+                    image 'node:22'
+                }
+            }
+            steps {
+                dir('frontend') {
+                    sh '''
+                        echo "Installing Frontend dependencies..."
+                        npm install --no-audit --no-fund
+
+                        echo "Building React Frontend..."
+                        npm run build
+                    '''
+                }
             }
         }
     }
