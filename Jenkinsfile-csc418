@@ -4,7 +4,9 @@ pipeline {
 
     stages {
 
+        // ==========================================
         // STAGE 1: CODE FETCH
+        // ==========================================
         stage('Stage 1: Code Fetch') {
             steps {
                 checkout scm
@@ -24,13 +26,16 @@ pipeline {
             }
         }
 
+        // ==========================================
         // STAGE 2: CODE BUILD
+        // ==========================================
 
         // 2(a) and 2(b): Product Service
         stage('Stage 2: Build Product Service') {
             agent {
                 docker {
                     image 'maven:3.9-eclipse-temurin-17'
+                    reuseNode true
                 }
             }
             steps {
@@ -38,6 +43,8 @@ pipeline {
                     sh '''
                         echo "Installing Maven dependencies and building Product Service..."
                         mvn -B clean package -DskipTests
+
+                        echo "Product Service build completed successfully."
                     '''
                 }
             }
@@ -48,16 +55,23 @@ pipeline {
             agent {
                 docker {
                     image 'node:22'
+                    reuseNode true
                 }
             }
             steps {
                 dir('cart-service-node') {
                     sh '''
+                        echo "Setting npm cache directory..."
+                        mkdir -p "$WORKSPACE/.npm-cache"
+                        export npm_config_cache="$WORKSPACE/.npm-cache"
+
                         echo "Installing Cart Service dependencies..."
                         npm install --no-audit --no-fund
 
                         echo "Checking JavaScript syntax..."
                         find src -name "*.js" -print0 | xargs -0 -n1 node --check
+
+                        echo "Cart Service build checks completed successfully."
                     '''
                 }
             }
@@ -68,6 +82,7 @@ pipeline {
             agent {
                 docker {
                     image 'golang:1.23'
+                    reuseNode true
                 }
             }
             steps {
@@ -78,6 +93,8 @@ pipeline {
 
                         echo "Building Inventory Service..."
                         go build -o /tmp/inventory-service .
+
+                        echo "Inventory Service build completed successfully."
                     '''
                 }
             }
@@ -88,16 +105,23 @@ pipeline {
             agent {
                 docker {
                     image 'node:22'
+                    reuseNode true
                 }
             }
             steps {
                 dir('frontend') {
                     sh '''
+                        echo "Setting npm cache directory..."
+                        mkdir -p "$WORKSPACE/.npm-cache"
+                        export npm_config_cache="$WORKSPACE/.npm-cache"
+
                         echo "Installing Frontend dependencies..."
                         npm install --no-audit --no-fund
 
                         echo "Building React Frontend..."
                         npm run build
+
+                        echo "Frontend build completed successfully."
                     '''
                 }
             }
