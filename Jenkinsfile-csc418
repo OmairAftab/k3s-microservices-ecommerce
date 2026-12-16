@@ -96,6 +96,9 @@ pipeline {
                         export GOCACHE="$WORKSPACE/.go-cache"
                         export GOMODCACHE="$WORKSPACE/.go-mod-cache"
 
+                        echo "Resolving Go dependencies and generating checksums..."
+                        go mod tidy
+
                         echo "Downloading Go dependencies..."
                         go mod download
 
