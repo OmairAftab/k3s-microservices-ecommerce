@@ -6,11 +6,11 @@ metadata:
   labels:
     app: inventory
 spec:
-  replicas: 3
+  replicas: 1
   strategy:
     type: RollingUpdate
     rollingUpdate:
-      maxUnavailable: 1
+      maxUnavailable: 0
       maxSurge: 1
   selector:
     matchLabels:
@@ -23,39 +23,25 @@ spec:
       containers:
         - name: inventory
           image: omairaftab1/ecommerce-inventory-service-go:latest
-          imagePullPolicy: Always
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8083
-          # readinessProbe:
-          #   httpGet:
-          #     path: /health
-          #     port: 80
-          #   initialDelaySeconds: 5
-          #   periodSeconds: 10
-          # livenessProbe:
-          #   httpGet:
-          #     path: /health
-          #     port: 80
-          #   initialDelaySeconds: 15
-          #   periodSeconds: 20
           resources:
             requests:
-              cpu: "100m"
-              memory: "128Mi"
+              cpu: "50m"
+              memory: "32Mi"
             limits:
-              cpu: "500m"
-              memory: "512Mi"
+              cpu: "200m"
+              memory: "128Mi"
           env:
             - name: ENV
               value: production
-
 ---
-
 apiVersion: v1
 kind: Service
 metadata:
   name: inventory-service-go
-  namespace: microservices  
+  namespace: microservices
 spec:
   type: ClusterIP
   selector:

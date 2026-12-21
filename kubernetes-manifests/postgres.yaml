@@ -4,11 +4,28 @@ metadata:
   name: microservices
 ---
 apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: postgres-data-pv
+  labels:
+    type: local
+    app: ecommerce-postgres
+spec:
+  storageClassName: manual
+  capacity:
+    storage: 1Gi
+  accessModes:
+    - ReadWriteOnce
+  hostPath:
+    path: /mnt/data/postgres
+---
+apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: postgres-data-pvc
   namespace: microservices
 spec:
+  storageClassName: manual
   accessModes:
     - ReadWriteOnce
   resources:
@@ -22,7 +39,6 @@ metadata:
   namespace: microservices
 type: Opaque
 data:
-  # "ecommerce_pass" encoded in base64
   POSTGRES_PASSWORD: ZWNvbW1lcmNlX3Bhc3M=
   SPRING_DATASOURCE_PASSWORD: ZWNvbW1lcmNlX3Bhc3M=
 ---
@@ -34,7 +50,6 @@ metadata:
 data:
   POSTGRES_DB: ecommerce
   POSTGRES_USER: ecommerce
-  # Notice the host matches the service name: ecommerce-postgres
   SPRING_DATASOURCE_URL: jdbc:postgresql://ecommerce-postgres:5432/ecommerce
   SPRING_DATASOURCE_USERNAME: ecommerce
   SPRING_JPA_HIBERNATE_DDL_AUTO: update

@@ -365,5 +365,111 @@ pipeline {
             }
         }
 
+        // ==========================================
+        // STAGE 6: KUBERNETES DEPLOYMENT
+        // ==========================================
+
+        stage('Stage 6: Kubernetes Deployment') {
+            steps {
+                sh '''
+                    set -eu
+
+                    echo "Applying Kubernetes manifests in microservices namespace..."
+                    kubectl apply -f kubernetes-manifests/postgres.yaml
+                    kubectl apply -f kubernetes-manifests/product.yaml
+                    kubectl apply -f kubernetes-manifests/cart.yaml
+                    kubectl apply -f kubernetes-manifests/inventory.yaml
+                    kubectl apply -f kubernetes-manifests/frontend.yaml
+                    kubectl apply -f kubernetes-manifests/hpa.yaml
+
+                    echo "Waiting for deployments to become ready..."
+                    kubectl rollout status deployment/ecommerce-postgres -n microservices --timeout=180s
+                    kubectl rollout status deployment/cart -n microservices --timeout=180s
+                    kubectl rollout status deployment/inventory -n microservices --timeout=180s
+                    kubectl rollout status deployment/frontend -n microservices --timeout=180s
+                    kubectl rollout status deployment/product -n microservices --timeout=300s
+
+                    echo "Deployed Kubernetes resources:"
+                    kubectl get all,pv,pvc,hpa -n microservices -o wide
+                '''
+            }
+        }
+
+        // ==========================================
+        // STAGE 7: PROMETHEUS AND GRAFANA MONITORING
+        // ==========================================
+
+        stage('Stage 7: Monitoring (Prometheus and Grafana)') {
+            steps {
+                sh '''
+                    set -eu
+
+                    echo "Applying Prometheus, kube-state-metrics, and Grafana manifests..."
+                    kubectl apply -f monitoring/namespace-rbac.yaml
+                    kubectl apply -f monitoring/kube-state-metrics.yaml
+                    kubectl apply -f monitoring/prometheus.yaml
+                    kubectl apply -f monitoring/grafana.yaml
+
+                    echo "Waiting for monitoring deployments to become ready..."
+                    kubectl rollout status deployment/kube-state-metrics -n monitoring --timeout=180s
+                    kubectl rollout status deployment/prometheus -n monitoring --timeout=180s
+                    kubectl rollout status deployment/grafana -n monitoring --timeout=180s
+
+                    echo "Deployed monitoring resources:"
+                    kubectl get all -n monitoring
+                '''
+            }
+        }
+
+        // ==========================================
+        // STAGE 8: CLEANUP
+        // ==========================================
+
+        stage('Stage 8: Cleanup') {
+            steps {
+                sh '''
+                    set -eu
+
+                    echo "Waiting 60 seconds for verification before cleanup..."
+                    sleep 60
+
+                    echo "=== Docker state before cleanup ==="
+                    docker images | grep ecommerce || true
+
+                    echo "Removing pipeline-generated Docker images..."
+                    for img in ecommerce-product-service-java ecommerce-cart-service-node ecommerce-inventory-service-go ecommerce-frontend; do
+                        docker rmi "omairaftab1/${img}:build-${BUILD_NUMBER}" || true
+                        docker rmi "omairaftab1/${img}:latest" || true
+                    done
+                    docker container prune -f || true
+                    docker image prune -f || true
+
+                    echo "=== Docker state after cleanup ==="
+                    docker images | grep ecommerce || echo "No pipeline ecommerce images remaining."
+
+                    echo "Removing Kubernetes monitoring resources..."
+                    kubectl delete -f monitoring/grafana.yaml --ignore-not-found=true
+                    kubectl delete -f monitoring/prometheus.yaml --ignore-not-found=true
+                    kubectl delete -f monitoring/kube-state-metrics.yaml --ignore-not-found=true
+                    kubectl delete -f monitoring/namespace-rbac.yaml --ignore-not-found=true
+
+                    echo "Removing Kubernetes application resources..."
+                    kubectl delete -f kubernetes-manifests/hpa.yaml --ignore-not-found=true
+                    kubectl delete -f kubernetes-manifests/frontend.yaml --ignore-not-found=true
+                    kubectl delete -f kubernetes-manifests/inventory.yaml --ignore-not-found=true
+                    kubectl delete -f kubernetes-manifests/cart.yaml --ignore-not-found=true
+                    kubectl delete -f kubernetes-manifests/product.yaml --ignore-not-found=true
+                    kubectl delete -f kubernetes-manifests/postgres.yaml --ignore-not-found=true
+
+                    echo "=== Kubernetes state after cleanup ==="
+                    kubectl get all -n microservices || true
+                    kubectl get all -n monitoring || true
+                    kubectl get pv || true
+
+                    echo "Cleanup stage completed."
+                '''
+            }
+        }
+
 }
 }

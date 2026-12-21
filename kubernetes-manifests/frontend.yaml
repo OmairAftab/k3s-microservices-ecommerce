@@ -6,7 +6,7 @@ metadata:
     app: frontend
   namespace: microservices
 spec:
-  replicas: 3
+  replicas: 2
   strategy:
     type: RollingUpdate
     rollingUpdate:
@@ -23,7 +23,7 @@ spec:
       containers:
         - name: frontend
           image: omairaftab1/ecommerce-frontend:latest
-          imagePullPolicy: Always
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 80
           readinessProbe:
@@ -40,27 +40,26 @@ spec:
             periodSeconds: 20
           resources:
             requests:
-              cpu: "100m"
-              memory: "128Mi"
+              cpu: "50m"
+              memory: "32Mi"
             limits:
-              cpu: "500m"
-              memory: "512Mi"
+              cpu: "200m"
+              memory: "128Mi"
           env:
             - name: ENV
               value: production
-
 ---
-
 apiVersion: v1
 kind: Service
 metadata:
   name: frontend-service
   namespace: microservices
 spec:
-  type: ClusterIP
+  type: NodePort
   selector:
     app: frontend
   ports:
     - port: 80
       targetPort: 80
+      nodePort: 30080
       protocol: TCP

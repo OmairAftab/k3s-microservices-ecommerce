@@ -6,11 +6,11 @@ metadata:
     app: product
   namespace: microservices
 spec:
-  replicas: 3
+  replicas: 1
   strategy:
     type: RollingUpdate
     rollingUpdate:
-      maxUnavailable: 1
+      maxUnavailable: 0
       maxSurge: 1
   selector:
     matchLabels:
@@ -23,50 +23,43 @@ spec:
       containers:
         - name: product
           image: omairaftab1/ecommerce-product-service-java:latest
-          imagePullPolicy: Always
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8081
-          
           startupProbe:
             httpGet:
               path: /actuator/health
               port: 8081
-            failureThreshold: 12
-            periodSeconds: 5  # Gives it up to 60 seconds (12 * 5) to boot up smoothly
-            
+            failureThreshold: 24
+            periodSeconds: 5
           readinessProbe:
             httpGet:
               path: /actuator/health
               port: 8081
             periodSeconds: 10
-            
           livenessProbe:
             httpGet:
               path: /actuator/health
               port: 8081
             periodSeconds: 20
-
           resources:
             requests:
-              cpu: "250m"
-              memory: "512Mi"  # Safe baseline for Spring Boot JVM startup
+              cpu: "150m"
+              memory: "256Mi"
             limits:
               cpu: "500m"
-              memory: "512Mi"  # Avoid letting Java expand infinitely
-          
+              memory: "512Mi"
           env:
             - name: ENV
               value: production
-          
-          # This maps your ConfigMap and Secret from the previous step directly into the container
+            - name: JAVA_TOOL_OPTIONS
+              value: "-Xms128m -Xmx384m"
           envFrom:
             - configMapRef:
                 name: ecommerce-config
             - secretRef:
                 name: ecommerce-postgres-env
-
 ---
-
 apiVersion: v1
 kind: Service
 metadata:
