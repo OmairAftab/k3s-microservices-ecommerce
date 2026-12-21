@@ -1,0 +1,14 @@
+services:
+  product-service-java:
+    image: omairaftab1/ecommerce-product-service-java:latest
+
+  cart-service-node:
+    image: omairaftab1/ecommerce-cart-service-node:latest
+
+  inventory-service-go:
+    image: omairaftab1/ecommerce-inventory-service-go:latest
+
+  frontend:
+    image: omairaftab1/ecommerce-frontend:latest
+    ports: !override
+      - "8084:80"

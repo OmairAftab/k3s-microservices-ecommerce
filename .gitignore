@@ -27,3 +27,10 @@ target/
 
 # Generated test reports
 reports/
+
+# Selenium functional testing generated files
+functional-tests/venv/
+functional-tests/__pycache__/
+functional-tests/.pytest_cache/
+functional-tests/reports/
+functional-tests/screenshots/
