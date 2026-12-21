@@ -1,10 +1,13 @@
 import os
 import pytest
+from pathlib import Path
 
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.support.ui import WebDriverWait
 
+
+SCREENSHOT_DIR = Path(__file__).parent / "screenshots"
 
 BASE_URL = os.getenv("BASE_URL", "http://frontend")
 SELENIUM_URL = os.getenv("SELENIUM_URL", "http://localhost:4444")
@@ -42,10 +45,11 @@ def browser(request):
     report = getattr(request.node, "rep_call", None)
 
     if report and report.failed:
-        os.makedirs("screenshots", exist_ok=True)
+        SCREENSHOT_DIR.mkdir(parents=True, exist_ok=True)
         filename = request.node.name + ".png"
-        driver.save_screenshot(os.path.join("screenshots", filename))
-        print("Failure screenshot saved:", filename)
+        screenshot_path = SCREENSHOT_DIR / filename
+        driver.save_screenshot(str(screenshot_path))
+        print("Failure screenshot saved:", screenshot_path)
 
     driver.quit()
 
