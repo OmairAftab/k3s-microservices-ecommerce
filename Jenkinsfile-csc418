@@ -242,5 +242,85 @@ pipeline {
                 }
             }
         }
-    }
+        // ==========================================
+        // STAGE 4: DOCKER IMAGE CREATION
+        // ==========================================
+
+        // 4(b): Build Docker images
+        stage('Stage 4(b): Build Docker Images') {
+            steps {
+                sh '''
+                    set -e
+
+                    echo "Building Product Service image..."
+                    docker build -t omairaftab1/ecommerce-product-service-java:build-${BUILD_NUMBER} \
+                        -f product-service-java/Dockerfile product-service-java
+
+                    echo "Building Cart Service image..."
+                    docker build -t omairaftab1/ecommerce-cart-service-node:build-${BUILD_NUMBER} \
+                        -f cart-service-node/Dockerfile cart-service-node
+
+                    echo "Building Inventory Service image..."
+                    docker build -t omairaftab1/ecommerce-inventory-service-go:build-${BUILD_NUMBER} \
+                        -f inventory-service-go/Dockerfile inventory-service-go
+
+                    echo "Building Frontend image..."
+                    docker build -t omairaftab1/ecommerce-frontend:build-${BUILD_NUMBER} \
+                        -f frontend/Dockerfile frontend
+
+                    echo "All Docker images built successfully."
+                    docker images
+                '''
+            }
+        }
+
+        // 4(c): Tag Docker images
+        stage('Stage 4(c): Tag Docker Images') {
+            steps {
+                sh '''
+                    set -e
+
+                    docker tag omairaftab1/ecommerce-product-service-java:build-${BUILD_NUMBER} omairaftab1/ecommerce-product-service-java:latest
+                    docker tag omairaftab1/ecommerce-cart-service-node:build-${BUILD_NUMBER} omairaftab1/ecommerce-cart-service-node:latest
+                    docker tag omairaftab1/ecommerce-inventory-service-go:build-${BUILD_NUMBER} omairaftab1/ecommerce-inventory-service-go:latest
+                    docker tag omairaftab1/ecommerce-frontend:build-${BUILD_NUMBER} omairaftab1/ecommerce-frontend:latest
+
+                    echo "All images tagged successfully."
+                    docker images
+                '''
+            }
+        }
+
+        // 4(d): Push images to DockerHub
+        stage('Stage 4(d): Push Images to DockerHub') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-credentials',
+                    usernameVariable: 'DOCKERHUB_USER',
+                    passwordVariable: 'DOCKERHUB_TOKEN'
+                )]) {
+                    sh '''
+                        set -e
+
+                        echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USER" --password-stdin
+
+                        docker push omairaftab1/ecommerce-product-service-java:build-${BUILD_NUMBER}
+                        docker push omairaftab1/ecommerce-product-service-java:latest
+
+                        docker push omairaftab1/ecommerce-cart-service-node:build-${BUILD_NUMBER}
+                        docker push omairaftab1/ecommerce-cart-service-node:latest
+
+                        docker push omairaftab1/ecommerce-inventory-service-go:build-${BUILD_NUMBER}
+                        docker push omairaftab1/ecommerce-inventory-service-go:latest
+
+                        docker push omairaftab1/ecommerce-frontend:build-${BUILD_NUMBER}
+                        docker push omairaftab1/ecommerce-frontend:latest
+
+                        docker logout
+                    '''
+                }
+            }
+        }    
+
+}
 }
