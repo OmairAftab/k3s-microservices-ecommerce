@@ -22,7 +22,7 @@ spec:
     spec:
       containers:
         - name: product
-          image: emadsingab/ecommerce-product-service-java:v1
+          image: omairaftab1/ecommerce-product-service-java:latest
           imagePullPolicy: Always
           ports:
             - containerPort: 8081

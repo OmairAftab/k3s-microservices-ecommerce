@@ -22,7 +22,7 @@ spec:
     spec:
       containers:
         - name: inventory
-          image: emadsingab/ecommerce-inventory-service-go:v1
+          image: omairaftab1/ecommerce-inventory-service-go:latest
           imagePullPolicy: Always
           ports:
             - containerPort: 8083

@@ -22,7 +22,7 @@ spec:
     spec:
       containers:
         - name: cart
-          image: emadsingab/ecommerce-cart-service-node:v1
+          image: omairaftab1/ecommerce-cart-service-node:latest
           imagePullPolicy: Always
           ports:
             - containerPort: 8082

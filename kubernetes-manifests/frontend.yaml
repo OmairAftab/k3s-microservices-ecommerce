@@ -22,7 +22,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: emadsingab/ecommerce-frontend:v1
+          image: omairaftab1/ecommerce-frontend:latest
           imagePullPolicy: Always
           ports:
             - containerPort: 80
